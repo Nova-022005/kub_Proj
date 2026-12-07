@@ -1,0 +1,49 @@
+#!/bin/bash
+#
+# Run this script with Bash.
+# User data only runs as a script if this shebang line exists.
+
+# Safety settings:
+# -e       Exit immediately if a command fails
+# -u       Treat unset variables as errors
+# -x       Log each command as it executes
+# -o pipefail  Fail if any command in a pipeline fails
+set -euxo pipefail
+
+# --------------------------------------------------
+# Configure hostname
+# --------------------------------------------------
+
+# Give each node a unique hostname.
+# Terraform replaces ${hostname} before the VM starts.
+hostnamectl set-hostname "${hostname}"
+
+# Add hostname to /etc/hosts to avoid
+# "unable to resolve host" warnings.
+echo "127.0.1.1 ${hostname}" >> /etc/hosts
+
+# Prevent cloud-init from resetting the hostname
+# during future boots.
+echo "preserve_hostname: true" \
+  > /etc/cloud/cloud.cfg.d/99-preserve-hostname.cfg
+
+# --------------------------------------------------
+# Install required packages
+# --------------------------------------------------
+
+# Refresh package repositories.
+apt-get update -y
+
+# Install:
+#   curl - HTTP requests and health checks
+#   jq   - JSON parsing and formatting
+apt-get install -y curl jq
+
+# --------------------------------------------------
+# Completion marker
+# --------------------------------------------------
+
+# This line runs only if every previous command succeeds.
+# Presence of this file indicates successful bootstrap.
+echo "bootstrap complete for ${hostname}" \
+  > /var/log/bootstrap-done
